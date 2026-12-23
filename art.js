@@ -165,7 +165,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.size){size=+b.dataset.size;if(tool==='fill')tool='brush';sync();return}
   if(b.dataset.color){color=b.dataset.color;if(tool==='eraser'||tool==='rainbow')tool=mode==='color'?'fill':'brush';sync();K.tone(true,'tick');return}
   if(b.id==='eBack'){home();return}
-  if(b.id==='eUndo'){const h=undo.pop();if(h&&!busy)pctx.putImageData(h,0,0);return}
+  if(b.id==='eUndo'){if(busy)return;const h=undo.pop();if(h)pctx.putImageData(h,0,0);return}
   if(b.id==='eClear'){if(busy)return;snap();pctx.clearRect(0,0,SZ,SZ);return}
   if(b.id==='eDone'){finish();return}
   if(b.id==='dMore'){$('#artDone').classList.add('hidden');return}

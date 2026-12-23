@@ -525,12 +525,13 @@ function renderHub(){$('#stars').textContent=stars;document.querySelectorAll('[d
   $('#cards').innerHTML=Object.entries(META).map(([k,m])=>{const b=best[k+'-'+age];
     return`<button class="ped" data-game="${k}" style="--c:var(${m.c});--c2:var(${m.c}2)"><span class="pobj">${I(m.i)}</span><span class="pbase"></span><span class="rib">${m.t}</span><span class="pdesc">${m.d[age]}</span>${!['ar','dr'].includes(k)?`<span class="best">${I('glowing-star')}${b!=null?`최고 ${b}/5`:'도전!'}</span>`:''}</button>`}).join('')}
 
-const ROUNDS=5;let key,round,score,cur,tries,locked;
-function start(k){if(k==='ar'){show('art');window.ART&&ART.home();return}if(k==='dr'){show('dress');window.DRESS&&DRESS.home();return}key=k;round=0;score=0;$('#now').textContent=0;show('play');next()}
+const ROUNDS=5;let key,round,score,cur,tries,locked,nextTimer=0,hearTimer=0;
+function stopRound(){clearTimeout(nextTimer);clearTimeout(hearTimer)}
+function start(k){stopRound();if(k==='ar'){show('art');window.ART&&ART.home();return}if(k==='dr'){show('dress');window.DRESS&&DRESS.home();return}key=k;round=0;score=0;$('#now').textContent=0;show('play');next()}
 function next(){$('#fb').classList.remove('show');if(round>=ROUNDS)return finish();round++;cur=G[key]();tries=0;locked=false;
   $('#bar').style.width=((round-1)/ROUNDS*100)+'%';$('#q').textContent=cur.q;$('#big').innerHTML=cur.big;{const w=document.getElementById('hearTxt');if(w){w.classList.remove('show');w.textContent=''}}
   $('#choices').innerHTML=cur.choices.map((c,i)=>`<button class="ch" data-i="${i}" aria-label="보기 ${i+1}">${c.h}</button>`).join('');
-  setTimeout(()=>speak(cur.hear),250)}
+  hearTimer=setTimeout(()=>speak(cur.hear),250)}
 function feedback(ok,text){$('#fb').className='fb show '+(ok?'ok':'no');$('#fbi').innerHTML=I(ok?'party-popper':'hatching-chick');$('#fbt').textContent=text}
 function confetti(){const box=$('#conf'),cs=['#ff7a6b','#4c7dff','#22bfa0','#ffb020','#b07cff','#58cc02'];
   box.innerHTML=Array.from({length:26},()=>`<i style="left:${rnd(100)}%;background:${one(cs)};--x:${rnd(160)-80}px;--r:${rnd(720)}deg;animation-delay:${rnd(250)}ms"></i>`).join('');setTimeout(()=>box.innerHTML='',1700)}
@@ -543,7 +544,7 @@ function finish(){stars+=score;store.set('kid-stars',stars);const bk=key+'-'+age
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.age){age=t.dataset.age;store.set('kid-age',age);renderHub();return}
   if(t.dataset.game){start(t.dataset.game);return}
-  if(t.hasAttribute('data-home')){try{speechSynthesis.cancel()}catch(x){}show('hub');return}
+  if(t.hasAttribute('data-home')){stopRound();try{speechSynthesis.cancel()}catch(x){}show('hub');return}
   if(t.hasAttribute('data-hear')){t.classList.remove('press');void t.offsetWidth;t.classList.add('press');speak(cur.hear);if(!TTS_OK||ttsFail){const w=document.getElementById('hearTxt');if(w){w.textContent=cur.hear.map(x=>x[0]).join(' ');w.classList.add('show')}}return}
   if(t.id==='again'){start(key);return}
   if(t.id==='startBtn'){tone(true);speak([['꼬마 놀이학교에 온 걸 환영해!']]);show('hub');return}
@@ -554,7 +555,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.classList.contains('ch')&&!locked&&!t.disabled){const c=cur.choices[+t.dataset.i];
     if(c.ok){locked=true;if(tries===0){score++;$('#now').textContent=score}t.classList.add('right');tone(true);confetti();
       const m=$('#mas');m.classList.remove('jump');void m.offsetWidth;m.classList.add('jump');
-      $('#bar').style.width=(round/ROUNDS*100)+'%';feedback(true,one(PRAISE));speak(cur.win);setTimeout(next,1700)}
+      $('#bar').style.width=(round/ROUNDS*100)+'%';feedback(true,one(PRAISE));speak(cur.win);nextTimer=setTimeout(next,1700)}
     else{tries++;t.classList.add('wrong');t.disabled=true;tone(false);feedback(false,'괜찮아요, 다시 해볼까?');speak([['다시 해볼까?']])}}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').classList.add('hidden')});
